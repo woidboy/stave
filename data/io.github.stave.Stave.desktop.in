@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Stave
+GenericName=Score Player
+Comment=Read MusicXML scores and play along
+Exec=stave %U
+Icon=io.github.stave.Stave
+Terminal=false
+Type=Application
+Categories=GTK;GNOME;AudioVideo;Audio;Music;
+Keywords=sheet;music;score;musicxml;notation;practice;metronome;
+MimeType=application/vnd.recordare.musicxml+xml;application/vnd.recordare.musicxml;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;

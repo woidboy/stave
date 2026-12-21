@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.stave.Stave</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Stave</name>
+  <summary>Read scores and play along</summary>
+  <description>
+    <p>Stave shows MusicXML scores sized for your phone screen and plays them back so you can practise along.</p>
+    <ul>
+      <li>Pages re-flow to fit the screen; swipe to turn them</li>
+      <li>Highlights the notes being played and turns pages for you</li>
+      <li>Slow down or speed up without changing pitch</li>
+      <li>Metronome and count-in</li>
+      <li>Mute your own part and play along with the rest</li>
+      <li>Loop any range of bars</li>
+    </ul>
+  </description>
+  <developer id="io.github.stave">
+    <name>The Stave developers</name>
+  </developer>
+  <url type="homepage">https://github.com/stave/stave</url>
+  <launchable type="desktop-id">io.github.stave.Stave.desktop</launchable>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+    <control>touch</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-21"/>
+  </releases>
+</component>

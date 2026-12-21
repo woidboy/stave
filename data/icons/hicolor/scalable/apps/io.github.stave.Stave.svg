@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Stave: music stand with a sheet, the note being played highlighted -->
+  <path d="M60 92h8v28h-8z" fill="#5e5c64"/>
+  <path d="M40 122l24-10 24 10" fill="none" stroke="#5e5c64" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="14" y="16" width="100" height="80" rx="8" fill="#3d3846"/>
+  <rect x="14" y="12" width="100" height="80" rx="8" fill="#5e5c64"/>
+  <rect x="22" y="18" width="84" height="66" rx="3" fill="#ffffff"/>
+  <g fill="#c0bfbc"><rect x="28" y="30" width="72" height="2"/><rect x="28" y="38" width="72" height="2"/><rect x="28" y="46" width="72" height="2"/><rect x="28" y="54" width="72" height="2"/><rect x="28" y="62" width="72" height="2"/></g>
+  <g fill="#3d3846">
+    <ellipse cx="38" cy="58" rx="5" ry="4" transform="rotate(-20 38 58)"/><rect x="41.5" y="34" width="2.5" height="24"/>
+    <ellipse cx="86" cy="50" rx="5" ry="4" transform="rotate(-20 86 50)"/><rect x="89.5" y="26" width="2.5" height="24"/>
+  </g>
+  <rect x="54" y="22" width="20" height="58" rx="4" fill="#3584e4" opacity=".18"/>
+  <g fill="#1c71d8"><ellipse cx="62" cy="62" rx="5" ry="4" transform="rotate(-20 62 62)"/><rect x="65.5" y="38" width="2.5" height="24"/></g>
+</svg>

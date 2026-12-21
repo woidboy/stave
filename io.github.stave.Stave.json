@@ -1,0 +1,52 @@
+{
+    "id": "io.github.stave.Stave",
+    "runtime": "org.gnome.Platform",
+    "runtime-version": "51",
+    "sdk": "org.gnome.Sdk",
+    "command": "stave",
+    "finish-args": [
+        "--share=ipc",
+        "--socket=wayland",
+        "--socket=fallback-x11",
+        "--device=dri",
+        "--socket=pulseaudio"
+    ],
+    "cleanup": [
+        "/include",
+        "/lib/pkgconfig",
+        "*.a"
+    ],
+    "modules": [
+        {
+            "name": "python3-verovio",
+            "buildsystem": "simple",
+            "build-commands": [
+                "pip3 install --verbose --exists-action=i --no-index --find-links=\"file://${PWD}\" --prefix=${FLATPAK_DEST} --no-build-isolation --no-deps verovio"
+            ],
+            "sources": [
+                {
+                    "type": "file",
+                    "only-arches": ["x86_64"],
+                    "url": "https://files.pythonhosted.org/packages/a0/19/f8988058157c9047c97e0a0ea88e9ab2f696dcdfe7d13508c634f7b7f7db/verovio-6.5.0-cp310-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+                    "sha256": "a4fc3a699a9014bb449c9afafe0d6d0f07995e9db816f92c9a7201457e252499"
+                },
+                {
+                    "type": "file",
+                    "only-arches": ["aarch64"],
+                    "url": "https://files.pythonhosted.org/packages/a1/8b/fabe59a6ecf871f0047ccc2f7cb2978b25ca20f87ff5b23310ebcb995f81/verovio-6.5.0-cp310-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl",
+                    "sha256": "140fb3c7734194eb084546aef52e94f87bde0529ceef3b86797c1154720899d8"
+                }
+            ]
+        },
+        {
+            "name": "stave",
+            "buildsystem": "meson",
+            "sources": [
+                {
+                    "type": "dir",
+                    "path": "."
+                }
+            ]
+        }
+    ]
+}

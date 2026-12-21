@@ -1,0 +1,71 @@
+# Builds Stave as Flatpak bundles for phones (aarch64) and PCs (x86_64).
+# Download the result from the run's "Artifacts" section, or from a GitHub
+# release when you push a tag like v0.1.0.
+name: Flatpak
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only used to attach bundles to tagged releases
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            runner: ubuntu-24.04-arm   # native ARM machine, no emulation needed
+          - arch: x86_64
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    name: Flatpak (${{ matrix.arch }})
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Flatpak tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          # Ubuntu 24.04 blocks the sandboxes flatpak-builder uses; allow them.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Install GNOME 51 SDK
+        run: |
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y --noninteractive --arch=${{ matrix.arch }} flathub \
+            org.gnome.Platform//51 org.gnome.Sdk//51
+
+      - name: Cache build
+        uses: actions/cache@v4
+        with:
+          path: .flatpak-builder
+          key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('io.github.stave.Stave.json') }}
+
+      - name: Build
+        run: |
+          flatpak-builder --user --arch=${{ matrix.arch }} --disable-rofiles-fuse \
+            --repo=repo --force-clean build-dir io.github.stave.Stave.json
+          flatpak build-bundle --arch=${{ matrix.arch }} \
+            --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            repo stave-${{ matrix.arch }}.flatpak io.github.stave.Stave
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stave-${{ matrix.arch }}
+          path: stave-${{ matrix.arch }}.flatpak
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" --title "Stave $GITHUB_REF_NAME" --notes "Flatpak bundles for phones (aarch64) and PCs (x86_64)." || true
+          gh release upload "$GITHUB_REF_NAME" stave-${{ matrix.arch }}.flatpak --clobber

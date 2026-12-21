@@ -1,0 +1,11 @@
+#!@PYTHON@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import os
+import sys
+
+sys.path.insert(1, '@PKGDATADIR@')
+os.environ.setdefault('STAVE_LIBDIR', '@PKGLIBDIR@')
+
+from stave.main import main
+
+sys.exit(main('@PKGDATADIR@'))
