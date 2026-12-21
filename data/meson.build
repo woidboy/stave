@@ -1,5 +1,5 @@
 desktop_file = configure_file(
-  input: 'io.github.stave.Stave.desktop.in',
+  input: 'io.github.woidboy.Stave.desktop.in',
   output: app_id + '.desktop',
   copy: true,
   install: true,
@@ -7,7 +7,7 @@ desktop_file = configure_file(
 )
 
 metainfo_file = configure_file(
-  input: 'io.github.stave.Stave.metainfo.xml.in',
+  input: 'io.github.woidboy.Stave.metainfo.xml.in',
   output: app_id + '.metainfo.xml',
   copy: true,
   install: true,

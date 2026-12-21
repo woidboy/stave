@@ -68,7 +68,7 @@ class StaveWindow(Adw.ApplicationWindow):
 
         # Content: empty state or score
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
-        status = Adw.StatusPage(icon_name="io.github.stave.Stave-symbolic",
+        status = Adw.StatusPage(icon_name="io.github.woidboy.Stave-symbolic",
                                 title=_("Play Along"),
                                 description=_("Open a MusicXML score to read it and play along"))
         buttons = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, halign=Gtk.Align.CENTER)
@@ -134,7 +134,7 @@ class StaveWindow(Adw.ApplicationWindow):
         self.transport.set_center_widget(center)
 
         end = Gtk.Box(spacing=4, valign=Gtk.Align.CENTER)
-        self.metro_button = Gtk.ToggleButton(icon_name="io.github.stave.Stave-metronome-symbolic",
+        self.metro_button = Gtk.ToggleButton(icon_name="io.github.woidboy.Stave-metronome-symbolic",
                                              tooltip_text=_("Metronome"))
         self.metro_button.add_css_class("flat")
         self.practice.bind_property("metronome", self.metro_button, "active", _bidi())

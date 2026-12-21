@@ -43,23 +43,23 @@ On the phone:
 ```sh
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 flatpak install --user stave-aarch64.flatpak   # pulls the GNOME 51 runtime from Flathub
-flatpak run io.github.stave.Stave
+flatpak run io.github.woidboy.Stave
 ```
 
 ### Flatpak on your own machine
 
 ```sh
 flatpak install flathub org.gnome.Sdk//51 org.gnome.Platform//51
-flatpak-builder --user --install --force-clean build-flatpak io.github.stave.Stave.json
-flatpak run io.github.stave.Stave
+flatpak-builder --user --install --force-clean build-flatpak io.github.woidboy.Stave.json
+flatpak run io.github.woidboy.Stave
 ```
 
 For a phone (postmarketOS, Mobian, Librem 5, PinePhone…) build for `aarch64`
 (`flatpak-builder --arch=aarch64 …`, natively or with qemu), or build a bundle:
 
 ```sh
-flatpak-builder --arch=aarch64 --repo=repo --force-clean build-arm io.github.stave.Stave.json
-flatpak build-bundle --arch=aarch64 repo stave-aarch64.flatpak io.github.stave.Stave
+flatpak-builder --arch=aarch64 --repo=repo --force-clean build-arm io.github.woidboy.Stave.json
+flatpak build-bundle --arch=aarch64 repo stave-aarch64.flatpak io.github.woidboy.Stave
 ```
 
 ### From a checkout (development)
@@ -113,8 +113,6 @@ the interaction design.
 - Repeats and D.C./D.S. are played as written once (not expanded).
 - Playback uses one built-in synth sound for every part; there is no General
   MIDI instrument mapping (a FluidSynth backend would be the natural next step).
-- The app ID `io.github.stave.Stave` and the homepage in the metainfo are
-  placeholders; change them before publishing.
 
 ## Licence
 

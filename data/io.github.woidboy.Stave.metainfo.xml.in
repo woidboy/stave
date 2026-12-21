@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.stave.Stave</id>
+  <id>io.github.woidboy.Stave</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Stave</name>
@@ -16,11 +16,11 @@
       <li>Loop any range of bars</li>
     </ul>
   </description>
-  <developer id="io.github.stave">
-    <name>The Stave developers</name>
+  <developer id="io.github.woidboy">
+    <name>woidboy</name>
   </developer>
-  <url type="homepage">https://github.com/stave/stave</url>
-  <launchable type="desktop-id">io.github.stave.Stave.desktop</launchable>
+  <url type="homepage">https://github.com/woidboy/stave</url>
+  <launchable type="desktop-id">io.github.woidboy.Stave.desktop</launchable>
   <requires>
     <display_length compare="ge">360</display_length>
   </requires>

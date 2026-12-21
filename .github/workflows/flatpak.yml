@@ -46,15 +46,15 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .flatpak-builder
-          key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('io.github.stave.Stave.json') }}
+          key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('io.github.woidboy.Stave.json') }}
 
       - name: Build
         run: |
           flatpak-builder --user --arch=${{ matrix.arch }} --disable-rofiles-fuse \
-            --repo=repo --force-clean build-dir io.github.stave.Stave.json
+            --repo=repo --force-clean build-dir io.github.woidboy.Stave.json
           flatpak build-bundle --arch=${{ matrix.arch }} \
             --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-            repo stave-${{ matrix.arch }}.flatpak io.github.stave.Stave
+            repo stave-${{ matrix.arch }}.flatpak io.github.woidboy.Stave
 
       - uses: actions/upload-artifact@v4
         with:

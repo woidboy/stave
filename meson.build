@@ -5,7 +5,7 @@ project('stave', 'c',
   default_options: ['warning_level=2', 'c_std=gnu11', 'buildtype=release'],
 )
 
-app_id = 'io.github.stave.Stave'
+app_id = 'io.github.woidboy.Stave'
 python = import('python').find_installation('python3')
 gnome = import('gnome')
 

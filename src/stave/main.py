@@ -15,7 +15,7 @@ from gi.repository import Adw, Gio, Gtk
 from .settings import Settings
 from .window import StaveWindow
 
-APP_ID = "io.github.stave.Stave"
+APP_ID = "io.github.woidboy.Stave"
 VERSION = "0.1.0"
 
 
@@ -62,9 +62,11 @@ class StaveApplication(Adw.Application):
         about = Adw.AboutDialog(
             application_name=_("Stave"),
             application_icon=APP_ID,
-            developer_name=_("The Stave developers"),
+            developer_name="woidboy",
             version=VERSION,
             comments=_("Read MusicXML scores and play along on your phone"),
+            website="https://github.com/woidboy/stave",
+            issue_url="https://github.com/woidboy/stave/issues",
             license_type=Gtk.License.GPL_3_0,
             credits_section=None,
         )
