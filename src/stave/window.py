@@ -256,7 +256,10 @@ class StaveWindow(Adw.ApplicationWindow):
         self.practice.props.tempo = factor
 
     def show_practice_dialog(self):
-        PracticeDialog(self).present(self)
+        dialog = PracticeDialog(self)
+        dialog.present(self)
+        # Start with nothing focused rather than the Speed field.
+        GLib.timeout_add(300, lambda: (dialog.set_focus(None), False)[1])
 
     def _on_measure_tap(self, _view, index):
         m = self.score.measures[index]

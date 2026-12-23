@@ -56,6 +56,11 @@ class PracticeDialog(Adw.PreferencesDialog):
                             lambda r, _p, n=staff.n: practice.set_staff_muted(n, not r.get_active()))
                 parts.add(row)
 
+        # Number fields work with their +/− buttons only, so opening the sheet
+        # never pops up the on-screen keyboard on phones.
+        for row in (speed, vol):
+            row.set_editable(False)
+
         # Display
         display = Adw.PreferencesGroup(title=_("Display"))
         page.add(display)
@@ -64,6 +69,7 @@ class PracticeDialog(Adw.PreferencesDialog):
         zoom.set_subtitle(_("Percent; you can also pinch the score with two fingers"))
         zoom.set_value(view.zoom)
         zoom.connect("notify::value", lambda r, _p: view.set_zoom(r.get_value()))
+        zoom.set_editable(False)
         display.add(zoom)
         follow = Adw.SwitchRow(title=_("Turn Pages Automatically"))
         view.bind_property("follow", follow, "active", _bidi())

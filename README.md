@@ -3,9 +3,28 @@
 A GNOME 51 app (GTK 4 + libadwaita, Python) for reading **MusicXML** scores on
 phones and tablets and **playing along** with them.
 
-| Phone | Tablet, portrait | Tablet, landscape |
-|---|---|---|
-| one page per screen, swipe to turn | one page, bigger notes | two pages side by side |
+<p align="center">
+  <img src="docs/screenshots/phone-playing.png" width="240" alt="Score on a phone, the notes being played are highlighted">
+  <img src="docs/screenshots/phone-loop-dark.png" width="240" alt="Looping bars 9–12 in dark style">
+  <img src="docs/screenshots/phone-practice.png" width="240" alt="Practice sheet with tempo, metronome and parts">
+</p>
+<p align="center">
+  <img src="docs/screenshots/tablet-landscape.png" width="740" alt="Two pages side by side on a landscape tablet">
+</p>
+
+## Download
+
+Get the latest Flatpak from the
+[Releases page](https://github.com/woidboy/stave/releases/latest):
+`stave-aarch64.flatpak` for phones and ARM tablets, `stave-x86_64.flatpak` for PCs.
+Then install it (the GNOME runtime comes from Flathub):
+
+```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user stave-aarch64.flatpak
+```
+
+See [NEWS.md](NEWS.md) for what changed in each release.
 
 ## Features
 
@@ -39,7 +58,19 @@ Keyboard: <kbd>Space</kbd> play/pause, <kbd>Home</kbd> back to start,
 Push the project to a GitHub repository. `.github/workflows/flatpak.yml` builds
 `stave-aarch64.flatpak` (phones) and `stave-x86_64.flatpak` (PCs) on every push
 to `main`. Download them from the workflow run's **Artifacts** (they come
-zipped). Pushing a tag such as `v0.1.0` also attaches them to a GitHub release.
+zipped).
+
+To publish a release: add a section for the new version at the top of
+`NEWS.md` and a matching `<release>` in the metainfo file, set the version in
+`meson.build` and `src/stave/main.py`, then push a tag:
+
+```sh
+git tag -a v0.2.0 -m "Stave 0.2.0"
+git push origin v0.2.0
+```
+
+The workflow creates the GitHub release with that version's notes from
+`NEWS.md` and attaches both Flatpak bundles.
 
 On the phone:
 

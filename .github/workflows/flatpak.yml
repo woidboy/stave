@@ -66,6 +66,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Notes: this version's section of NEWS.md (from its heading to the next one).
+          awk -v tag="$GITHUB_REF_NAME" '
+            /^## / { if (found) exit; if (index($0, "## " tag " ") == 1 || $0 == "## " tag) { found = 1; next } }
+            found' NEWS.md > release-notes.md
+          [ -s release-notes.md ] || echo "Stave $GITHUB_REF_NAME" > release-notes.md
+          printf '\n**Install:** `stave-aarch64.flatpak` for phones and ARM tablets, `stave-x86_64.flatpak` for PCs:\n`flatpak install --user stave-aarch64.flatpak`\n' >> release-notes.md
+          # Both architecture jobs get here; whichever is first creates the release.
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || \
-            gh release create "$GITHUB_REF_NAME" --title "Stave $GITHUB_REF_NAME" --notes "Flatpak bundles for phones (aarch64) and PCs (x86_64)." || true
-          gh release upload "$GITHUB_REF_NAME" stave-${{ matrix.arch }}.flatpak --clobber
+            gh release create "$GITHUB_REF_NAME" --title "Stave ${GITHUB_REF_NAME#v}" --notes-file release-notes.md || true
+          for i in 1 2 3 4 5; do
+            gh release upload "$GITHUB_REF_NAME" stave-${{ matrix.arch }}.flatpak --clobber && exit 0
+            sleep 10   # the other job may still be creating the release
+          done
+          exit 1

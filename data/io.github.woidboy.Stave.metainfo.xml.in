@@ -14,6 +14,7 @@
       <li>Metronome and count-in</li>
       <li>Mute your own part and play along with the rest</li>
       <li>Loop any range of bars</li>
+      <li>Pinch to zoom</li>
     </ul>
   </description>
   <developer id="io.github.woidboy">
@@ -21,6 +22,24 @@
   </developer>
   <url type="homepage">https://github.com/woidboy/stave</url>
   <launchable type="desktop-id">io.github.woidboy.Stave.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Notes being played are highlighted</caption>
+      <image>https://raw.githubusercontent.com/woidboy/stave/v0.1.0/docs/screenshots/phone-playing.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Loop any range of bars</caption>
+      <image>https://raw.githubusercontent.com/woidboy/stave/v0.1.0/docs/screenshots/phone-loop-dark.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Tempo, metronome and parts</caption>
+      <image>https://raw.githubusercontent.com/woidboy/stave/v0.1.0/docs/screenshots/phone-practice.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Two pages side by side on tablets</caption>
+      <image>https://raw.githubusercontent.com/woidboy/stave/v0.1.0/docs/screenshots/tablet-landscape.png</image>
+    </screenshot>
+  </screenshots>
   <requires>
     <display_length compare="ge">360</display_length>
   </requires>
@@ -31,6 +50,10 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="0.1.0" date="2026-12-21"/>
+    <release version="0.1.0" date="2026-12-23">
+      <description>
+        <p>First release: read MusicXML scores on phones and tablets and play along, with tempo control, metronome, part muting, looping and pinch-to-zoom.</p>
+      </description>
+    </release>
   </releases>
 </component>
