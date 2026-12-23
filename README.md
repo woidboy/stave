@@ -12,7 +12,9 @@ phones and tablets and **playing along** with them.
 - **Fits the screen.** The music is re-flowed (not just zoomed) to exactly fill
   the screen, so each swipe is one page. On wide screens (landscape tablets,
   desktops) two pages are shown side by side. Notation size grows with the
-  screen and can be adjusted in *Practice → Notation Size*.
+  screen.
+- **Zoom** by pinching the score with two fingers, with <kbd>Ctrl</kbd> +
+  mouse wheel, from the main menu, or in *Practice → Notation Size* (50–200 %).
 - **Follows the music.** Sounding notes are highlighted in the accent colour
   and pages turn automatically.
 - **Practice controls** (bottom bar and *Practice* sheet):
@@ -27,7 +29,8 @@ phones and tablets and **playing along** with them.
 
 Keyboard: <kbd>Space</kbd> play/pause, <kbd>Home</kbd> back to start,
 <kbd>←</kbd>/<kbd>→</kbd> or <kbd>PgUp</kbd>/<kbd>PgDn</kbd> turn pages,
-<kbd>L</kbd> loop, <kbd>M</kbd> metronome, <kbd>Ctrl</kbd>+<kbd>,</kbd> practice settings.
+<kbd>L</kbd> loop, <kbd>M</kbd> metronome, <kbd>Ctrl</kbd>+<kbd>,</kbd> practice settings,
+<kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> zoom in/out/reset.
 
 ## Build and run
 

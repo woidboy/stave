@@ -1,0 +1,276 @@
+diff --git a/README.md b/README.md
+index 65edaa2..c804f98 100644
+--- a/README.md
++++ b/README.md
+@@ -12,7 +12,9 @@ phones and tablets and **playing along** with them.
+ - **Fits the screen.** The music is re-flowed (not just zoomed) to exactly fill
+   the screen, so each swipe is one page. On wide screens (landscape tablets,
+   desktops) two pages are shown side by side. Notation size grows with the
+-  screen and can be adjusted in *Practice → Notation Size*.
++  screen.
++- **Zoom** by pinching the score with two fingers, with <kbd>Ctrl</kbd> +
++  mouse wheel, from the main menu, or in *Practice → Notation Size* (50–200 %).
+ - **Follows the music.** Sounding notes are highlighted in the accent colour
+   and pages turn automatically.
+ - **Practice controls** (bottom bar and *Practice* sheet):
+@@ -27,7 +29,8 @@ phones and tablets and **playing along** with them.
+ 
+ Keyboard: <kbd>Space</kbd> play/pause, <kbd>Home</kbd> back to start,
+ <kbd>←</kbd>/<kbd>→</kbd> or <kbd>PgUp</kbd>/<kbd>PgDn</kbd> turn pages,
+-<kbd>L</kbd> loop, <kbd>M</kbd> metronome, <kbd>Ctrl</kbd>+<kbd>,</kbd> practice settings.
++<kbd>L</kbd> loop, <kbd>M</kbd> metronome, <kbd>Ctrl</kbd>+<kbd>,</kbd> practice settings,
++<kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> zoom in/out/reset.
+ 
+ ## Build and run
+ 
+diff --git a/src/stave/practicedialog.py b/src/stave/practicedialog.py
+index 3b42321..5b8b696 100644
+--- a/src/stave/practicedialog.py
++++ b/src/stave/practicedialog.py
+@@ -59,11 +59,11 @@ class PracticeDialog(Adw.PreferencesDialog):
+         # Display
+         display = Adw.PreferencesGroup(title=_("Display"))
+         page.add(display)
+-        zoom = Adw.SpinRow.new_with_range(50, 200, 10)
++        zoom = Adw.SpinRow.new_with_range(view.ZOOM_MIN, view.ZOOM_MAX, view.ZOOM_STEP)
+         zoom.set_title(_("Notation Size"))
+-        zoom.set_subtitle(_("Percent; adapts to phone and tablet screens"))
++        zoom.set_subtitle(_("Percent; you can also pinch the score with two fingers"))
+         zoom.set_value(view.zoom)
+-        zoom.connect("notify::value", lambda r, _p: setattr(view.props, "zoom", int(r.get_value())))
++        zoom.connect("notify::value", lambda r, _p: view.set_zoom(r.get_value()))
+         display.add(zoom)
+         follow = Adw.SwitchRow(title=_("Turn Pages Automatically"))
+         view.bind_property("follow", follow, "active", _bidi())
+diff --git a/src/stave/score.py b/src/stave/score.py
+index 85d0cd2..4bc4117 100644
+--- a/src/stave/score.py
++++ b/src/stave/score.py
+@@ -2,6 +2,7 @@
+ #
+ # SPDX-License-Identifier: GPL-3.0-or-later
+ 
++import base64
+ import bisect
+ import os
+ import xml.etree.ElementTree as ET
+@@ -97,8 +98,8 @@ class Score:
+     def load(self, path):
+         with open(path, "rb") as f:
+             data = f.read()
+-        if data[:2] == b"PK":
+-            ok = self.tk.loadZipDataBuffer(data)
++        if data[:2] == b"PK":   # compressed MusicXML (.mxl) is a zip archive
++            ok = self.tk.loadZipDataBase64(base64.b64encode(data).decode("ascii"))
+         else:
+             ok = self.tk.loadFile(path)
+         if not ok:
+diff --git a/src/stave/scoreview.py b/src/stave/scoreview.py
+index 057c833..de99f9b 100644
+--- a/src/stave/scoreview.py
++++ b/src/stave/scoreview.py
+@@ -7,7 +7,7 @@ import gi
+ gi.require_version("Gtk", "4.0")
+ gi.require_version("Adw", "1")
+ gi.require_version("Rsvg", "2.0")
+-from gi.repository import Adw, GLib, GObject, Gtk, Rsvg
++from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gtk, Rsvg
+ 
+ 
+ def _css_color(rgba):
+@@ -75,6 +75,15 @@ class ScorePage(Gtk.DrawingArea):
+         view = self.view
+         ink, acc = view.ink, view.accent
+ 
++        if view.pinch_scale != 1.0:
++            # Live preview while pinching: scale the current page around the
++            # fingers; the music is re-flowed when the gesture ends.
++            ok, p = view.compute_point(self, Graphene.Point().init(*view.pinch_center))
++            cx, cy = (p.x, p.y) if ok else (w / 2, h / 2)
++            cr.translate(cx, cy)
++            cr.scale(view.pinch_scale, view.pinch_scale)
++            cr.translate(-cx, -cy)
++
+         # Bar selection and loop range, behind the notes.
+         sel = [m for m in view.selected_measures() if view.score.page_of_measure(m) == self.page]
+         for m in sel:
+@@ -139,9 +148,11 @@ class ScoreView(Gtk.Widget):
+         "measure-activated": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+         "measure-long-pressed": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+         "pages-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
++        "zoom-preview": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
+     }
+ 
+     zoom = GObject.Property(type=int, default=100)   # percent of the automatic size
++    ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 50, 200, 10
+ 
+     # Verovio scale used on a ~400 px wide phone; bigger screens (tablets) get
+     # proportionally bigger notes so the music reads well from a music stand.
+@@ -161,6 +172,8 @@ class ScoreView(Gtk.Widget):
+         self._per_spread = 1
+         self._size = (0, 0)
+         self._relayout_id = 0
++        self.pinch_scale = 1.0
++        self.pinch_center = (0.0, 0.0)
+ 
+         self.carousel = Adw.Carousel(allow_scroll_wheel=True, allow_long_swipes=False,
+                                      spacing=0, hexpand=True, vexpand=True)
+@@ -174,6 +187,21 @@ class ScoreView(Gtk.Widget):
+             sm.connect("notify::accent-color", self._on_style_changed)
+         self.connect("notify::zoom", lambda *a: self._schedule_relayout(force=True))
+ 
++        # Two-finger pinch. Capture phase so it wins over the carousel's swipe
++        # as soon as a second finger touches the screen.
++        pinch = Gtk.GestureZoom(propagation_phase=Gtk.PropagationPhase.CAPTURE)
++        pinch.connect("begin", self._on_pinch_begin)
++        pinch.connect("scale-changed", self._on_pinch_scale)
++        pinch.connect("end", self._on_pinch_end)
++        pinch.connect("cancel", self._on_pinch_cancel)
++        self.add_controller(pinch)
++
++        # Ctrl + mouse wheel / touchpad scroll.
++        scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL,
++                                           propagation_phase=Gtk.PropagationPhase.CAPTURE)
++        scroll.connect("scroll", self._on_scroll)
++        self.add_controller(scroll)
++
+     def do_dispose(self):
+         if self.carousel is not None:
+             self.carousel.unparent()
+@@ -238,6 +266,50 @@ class ScoreView(Gtk.Widget):
+             return f"{first}–{first + 1} / {total}"
+         return f"{first} / {total}"
+ 
++    def set_zoom(self, value):
++        value = int(round(max(self.ZOOM_MIN, min(self.ZOOM_MAX, value))))
++        if value != self.zoom:
++            self.zoom = value
++
++    def zoom_in(self):
++        self.set_zoom((self.zoom // self.ZOOM_STEP + 1) * self.ZOOM_STEP)
++
++    def zoom_out(self):
++        self.set_zoom(((self.zoom + self.ZOOM_STEP - 1) // self.ZOOM_STEP - 1) * self.ZOOM_STEP)
++
++    def _on_pinch_begin(self, gesture, _sequence):
++        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
++        ok, x, y = gesture.get_bounding_box_center()
++        self.pinch_center = (x, y) if ok else (self.get_width() / 2, self.get_height() / 2)
++
++    def _on_pinch_scale(self, gesture, scale):
++        lo, hi = self.ZOOM_MIN / self.zoom, self.ZOOM_MAX / self.zoom
++        self.pinch_scale = max(lo, min(hi, scale))
++        self.emit("zoom-preview", int(round(self.zoom * self.pinch_scale)))
++        self._redraw_current()
++
++    def _on_pinch_end(self, gesture, _sequence):
++        target = int(round(self.zoom * self.pinch_scale))
++        if abs(target - self.zoom) >= 2:
++            # Keep showing the scaled preview until the re-flowed pages replace it.
++            self.set_zoom(target)
++        else:
++            self.pinch_scale = 1.0
++            self._redraw_current()
++
++    def _on_pinch_cancel(self, gesture, _sequence):
++        self.pinch_scale = 1.0
++        self._redraw_current()
++
++    def _on_scroll(self, controller, dx, dy):
++        if not controller.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK:
++            return False
++        if dy < 0:
++            self.zoom_in()
++        elif dy > 0:
++            self.zoom_out()
++        return True
++
+     def go(self, delta):
+         n = self.carousel.get_n_pages()
+         idx = max(0, min(n - 1, self.current_spread() + delta))
+@@ -287,6 +359,7 @@ class ScoreView(Gtk.Widget):
+             return GLib.SOURCE_REMOVE
+         self._force = False
+         self._per_spread = per_spread
++        self.pinch_scale = 1.0
+ 
+         while self.carousel.get_n_pages():
+             self.carousel.remove(self.carousel.get_nth_page(0))
+diff --git a/src/stave/window.py b/src/stave/window.py
+index 38dab22..207b775 100644
+--- a/src/stave/window.py
++++ b/src/stave/window.py
+@@ -59,6 +59,11 @@ class StaveWindow(Adw.ApplicationWindow):
+         section.append(_("Open _Sample"), "win.open-sample")
+         menu.append_section(None, section)
+         section = Gio.Menu()
++        section.append(_("Zoom _In"), "win.zoom-in")
++        section.append(_("Zoom _Out"), "win.zoom-out")
++        section.append(_("_Reset Zoom"), "win.zoom-reset")
++        menu.append_section(None, section)
++        section = Gio.Menu()
+         section.append(_("_Practice Settings"), "win.practice-settings")
+         section.append(_("_About Stave"), "app.about")
+         menu.append_section(None, section)
+@@ -88,7 +93,20 @@ class StaveWindow(Adw.ApplicationWindow):
+         self.view.connect("measure-activated", self._on_measure_tap)
+         self.view.connect("measure-long-pressed", self._on_measure_long_press)
+         self.view.connect("pages-changed", lambda *a: self._sync_position_label())
+-        self.stack.add_named(self.view, "score")
++        score_overlay = Gtk.Overlay(child=self.view)
++        self.zoom_label = Gtk.Label(margin_start=20, margin_end=20, margin_top=10, margin_bottom=10)
++        self.zoom_label.add_css_class("title-2")
++        self.zoom_label.add_css_class("numeric")
++        self.zoom_osd = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
++                                visible=False, can_target=False)
++        self.zoom_osd.add_css_class("osd")
++        self.zoom_osd.add_css_class("toolbar")
++        self.zoom_osd.append(self.zoom_label)
++        score_overlay.add_overlay(self.zoom_osd)
++        self._osd_timeout = 0
++        self.view.connect("zoom-preview", lambda _v, z: self._show_zoom(z))
++        self.view.connect("notify::zoom", lambda v, _p: self._show_zoom(v.zoom))
++        self.stack.add_named(score_overlay, "score")
+         # Toasts sit over the music only, never over the transport buttons.
+         self.toasts = Adw.ToastOverlay(child=self.stack)
+         toolbar_view.set_content(self.toasts)
+@@ -166,6 +184,9 @@ class StaveWindow(Adw.ApplicationWindow):
+             add("next-page", lambda: self.view.go(1), ["Page_Down", "Right"]),
+             add("prev-page", lambda: self.view.go(-1), ["Page_Up", "Left"]),
+             add("practice-settings", self.show_practice_dialog, ["<Control>comma"]),
++            add("zoom-in", self.view.zoom_in, ["<Control>plus", "<Control>equal", "<Control>KP_Add", "ZoomIn"]),
++            add("zoom-out", self.view.zoom_out, ["<Control>minus", "<Control>KP_Subtract", "ZoomOut"]),
++            add("zoom-reset", lambda: self.view.set_zoom(100), ["<Control>0", "<Control>KP_0"]),
+             add("toggle-loop", lambda: self.practice.set_property("loop", not self.practice.loop), ["l"]),
+             add("toggle-metronome", lambda: self.practice.set_property("metronome", not self.practice.metronome), ["m"]),
+         ]
+@@ -203,7 +224,7 @@ class StaveWindow(Adw.ApplicationWindow):
+         score = Score()
+         try:
+             score.load(path)
+-        except (OSError, ScoreError) as e:
++        except Exception as e:  # never fail silently on a bad file
+             self.toast(_("Could not open “{}”: {}").format(os.path.basename(path), e))
+             return
+         self.score = score
+@@ -299,6 +320,20 @@ class StaveWindow(Adw.ApplicationWindow):
+ 
+     # ---------------------------------------------------------------- misc
+ 
++    def _show_zoom(self, percent):
++        """Briefly show the notation size in the middle of the score."""
++        self.zoom_label.set_label(f"{percent} %")
++        self.zoom_osd.set_visible(True)
++        if self._osd_timeout:
++            GLib.source_remove(self._osd_timeout)
++
++        def hide():
++            self.zoom_osd.set_visible(False)
++            self._osd_timeout = 0
++            return GLib.SOURCE_REMOVE
++
++        self._osd_timeout = GLib.timeout_add(900, hide)
++
+     def toast(self, text):
+         self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=3))
+ 

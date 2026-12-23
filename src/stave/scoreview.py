@@ -7,7 +7,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Rsvg", "2.0")
-from gi.repository import Adw, GLib, GObject, Gtk, Rsvg
+from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gtk, Rsvg
 
 
 def _css_color(rgba):
@@ -75,6 +75,15 @@ class ScorePage(Gtk.DrawingArea):
         view = self.view
         ink, acc = view.ink, view.accent
 
+        if view.pinch_scale != 1.0:
+            # Live preview while pinching: scale the current page around the
+            # fingers; the music is re-flowed when the gesture ends.
+            ok, p = view.compute_point(self, Graphene.Point().init(*view.pinch_center))
+            cx, cy = (p.x, p.y) if ok else (w / 2, h / 2)
+            cr.translate(cx, cy)
+            cr.scale(view.pinch_scale, view.pinch_scale)
+            cr.translate(-cx, -cy)
+
         # Bar selection and loop range, behind the notes.
         sel = [m for m in view.selected_measures() if view.score.page_of_measure(m) == self.page]
         for m in sel:
@@ -139,9 +148,11 @@ class ScoreView(Gtk.Widget):
         "measure-activated": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         "measure-long-pressed": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
         "pages-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
+        "zoom-preview": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
 
     zoom = GObject.Property(type=int, default=100)   # percent of the automatic size
+    ZOOM_MIN, ZOOM_MAX, ZOOM_STEP = 50, 200, 10
 
     # Verovio scale used on a ~400 px wide phone; bigger screens (tablets) get
     # proportionally bigger notes so the music reads well from a music stand.
@@ -161,6 +172,8 @@ class ScoreView(Gtk.Widget):
         self._per_spread = 1
         self._size = (0, 0)
         self._relayout_id = 0
+        self.pinch_scale = 1.0
+        self.pinch_center = (0.0, 0.0)
 
         self.carousel = Adw.Carousel(allow_scroll_wheel=True, allow_long_swipes=False,
                                      spacing=0, hexpand=True, vexpand=True)
@@ -173,6 +186,21 @@ class ScoreView(Gtk.Widget):
         if hasattr(sm.props, "accent_color"):
             sm.connect("notify::accent-color", self._on_style_changed)
         self.connect("notify::zoom", lambda *a: self._schedule_relayout(force=True))
+
+        # Two-finger pinch. Capture phase so it wins over the carousel's swipe
+        # as soon as a second finger touches the screen.
+        pinch = Gtk.GestureZoom(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        pinch.connect("begin", self._on_pinch_begin)
+        pinch.connect("scale-changed", self._on_pinch_scale)
+        pinch.connect("end", self._on_pinch_end)
+        pinch.connect("cancel", self._on_pinch_cancel)
+        self.add_controller(pinch)
+
+        # Ctrl + mouse wheel / touchpad scroll.
+        scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL,
+                                           propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        scroll.connect("scroll", self._on_scroll)
+        self.add_controller(scroll)
 
     def do_dispose(self):
         if self.carousel is not None:
@@ -238,6 +266,50 @@ class ScoreView(Gtk.Widget):
             return f"{first}–{first + 1} / {total}"
         return f"{first} / {total}"
 
+    def set_zoom(self, value):
+        value = int(round(max(self.ZOOM_MIN, min(self.ZOOM_MAX, value))))
+        if value != self.zoom:
+            self.zoom = value
+
+    def zoom_in(self):
+        self.set_zoom((self.zoom // self.ZOOM_STEP + 1) * self.ZOOM_STEP)
+
+    def zoom_out(self):
+        self.set_zoom(((self.zoom + self.ZOOM_STEP - 1) // self.ZOOM_STEP - 1) * self.ZOOM_STEP)
+
+    def _on_pinch_begin(self, gesture, _sequence):
+        gesture.set_state(Gtk.EventSequenceState.CLAIMED)
+        ok, x, y = gesture.get_bounding_box_center()
+        self.pinch_center = (x, y) if ok else (self.get_width() / 2, self.get_height() / 2)
+
+    def _on_pinch_scale(self, gesture, scale):
+        lo, hi = self.ZOOM_MIN / self.zoom, self.ZOOM_MAX / self.zoom
+        self.pinch_scale = max(lo, min(hi, scale))
+        self.emit("zoom-preview", int(round(self.zoom * self.pinch_scale)))
+        self._redraw_current()
+
+    def _on_pinch_end(self, gesture, _sequence):
+        target = int(round(self.zoom * self.pinch_scale))
+        if abs(target - self.zoom) >= 2:
+            # Keep showing the scaled preview until the re-flowed pages replace it.
+            self.set_zoom(target)
+        else:
+            self.pinch_scale = 1.0
+            self._redraw_current()
+
+    def _on_pinch_cancel(self, gesture, _sequence):
+        self.pinch_scale = 1.0
+        self._redraw_current()
+
+    def _on_scroll(self, controller, dx, dy):
+        if not controller.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK:
+            return False
+        if dy < 0:
+            self.zoom_in()
+        elif dy > 0:
+            self.zoom_out()
+        return True
+
     def go(self, delta):
         n = self.carousel.get_n_pages()
         idx = max(0, min(n - 1, self.current_spread() + delta))
@@ -287,6 +359,7 @@ class ScoreView(Gtk.Widget):
             return GLib.SOURCE_REMOVE
         self._force = False
         self._per_spread = per_spread
+        self.pinch_scale = 1.0
 
         while self.carousel.get_n_pages():
             self.carousel.remove(self.carousel.get_nth_page(0))

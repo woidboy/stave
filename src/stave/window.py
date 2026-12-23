@@ -59,6 +59,11 @@ class StaveWindow(Adw.ApplicationWindow):
         section.append(_("Open _Sample"), "win.open-sample")
         menu.append_section(None, section)
         section = Gio.Menu()
+        section.append(_("Zoom _In"), "win.zoom-in")
+        section.append(_("Zoom _Out"), "win.zoom-out")
+        section.append(_("_Reset Zoom"), "win.zoom-reset")
+        menu.append_section(None, section)
+        section = Gio.Menu()
         section.append(_("_Practice Settings"), "win.practice-settings")
         section.append(_("_About Stave"), "app.about")
         menu.append_section(None, section)
@@ -88,7 +93,20 @@ class StaveWindow(Adw.ApplicationWindow):
         self.view.connect("measure-activated", self._on_measure_tap)
         self.view.connect("measure-long-pressed", self._on_measure_long_press)
         self.view.connect("pages-changed", lambda *a: self._sync_position_label())
-        self.stack.add_named(self.view, "score")
+        score_overlay = Gtk.Overlay(child=self.view)
+        self.zoom_label = Gtk.Label(margin_start=20, margin_end=20, margin_top=10, margin_bottom=10)
+        self.zoom_label.add_css_class("title-2")
+        self.zoom_label.add_css_class("numeric")
+        self.zoom_osd = Gtk.Box(halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER,
+                                visible=False, can_target=False)
+        self.zoom_osd.add_css_class("osd")
+        self.zoom_osd.add_css_class("toolbar")
+        self.zoom_osd.append(self.zoom_label)
+        score_overlay.add_overlay(self.zoom_osd)
+        self._osd_timeout = 0
+        self.view.connect("zoom-preview", lambda _v, z: self._show_zoom(z))
+        self.view.connect("notify::zoom", lambda v, _p: self._show_zoom(v.zoom))
+        self.stack.add_named(score_overlay, "score")
         # Toasts sit over the music only, never over the transport buttons.
         self.toasts = Adw.ToastOverlay(child=self.stack)
         toolbar_view.set_content(self.toasts)
@@ -166,6 +184,9 @@ class StaveWindow(Adw.ApplicationWindow):
             add("next-page", lambda: self.view.go(1), ["Page_Down", "Right"]),
             add("prev-page", lambda: self.view.go(-1), ["Page_Up", "Left"]),
             add("practice-settings", self.show_practice_dialog, ["<Control>comma"]),
+            add("zoom-in", self.view.zoom_in, ["<Control>plus", "<Control>equal", "<Control>KP_Add", "ZoomIn"]),
+            add("zoom-out", self.view.zoom_out, ["<Control>minus", "<Control>KP_Subtract", "ZoomOut"]),
+            add("zoom-reset", lambda: self.view.set_zoom(100), ["<Control>0", "<Control>KP_0"]),
             add("toggle-loop", lambda: self.practice.set_property("loop", not self.practice.loop), ["l"]),
             add("toggle-metronome", lambda: self.practice.set_property("metronome", not self.practice.metronome), ["m"]),
         ]
@@ -203,7 +224,7 @@ class StaveWindow(Adw.ApplicationWindow):
         score = Score()
         try:
             score.load(path)
-        except (OSError, ScoreError) as e:
+        except Exception as e:  # never fail silently on a bad file
             self.toast(_("Could not open “{}”: {}").format(os.path.basename(path), e))
             return
         self.score = score
@@ -298,6 +319,20 @@ class StaveWindow(Adw.ApplicationWindow):
         self.page_label.set_label(self.view.page_label())
 
     # ---------------------------------------------------------------- misc
+
+    def _show_zoom(self, percent):
+        """Briefly show the notation size in the middle of the score."""
+        self.zoom_label.set_label(f"{percent} %")
+        self.zoom_osd.set_visible(True)
+        if self._osd_timeout:
+            GLib.source_remove(self._osd_timeout)
+
+        def hide():
+            self.zoom_osd.set_visible(False)
+            self._osd_timeout = 0
+            return GLib.SOURCE_REMOVE
+
+        self._osd_timeout = GLib.timeout_add(900, hide)
 
     def toast(self, text):
         self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=3))

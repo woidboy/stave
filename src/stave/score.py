@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
+import base64
 import bisect
 import os
 import xml.etree.ElementTree as ET
@@ -97,8 +98,8 @@ class Score:
     def load(self, path):
         with open(path, "rb") as f:
             data = f.read()
-        if data[:2] == b"PK":
-            ok = self.tk.loadZipDataBuffer(data)
+        if data[:2] == b"PK":   # compressed MusicXML (.mxl) is a zip archive
+            ok = self.tk.loadZipDataBase64(base64.b64encode(data).decode("ascii"))
         else:
             ok = self.tk.loadFile(path)
         if not ok:
