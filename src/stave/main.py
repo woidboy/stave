@@ -68,9 +68,9 @@ class StaveApplication(Adw.Application):
             website="https://github.com/woidboy/stave",
             issue_url="https://github.com/woidboy/stave/issues",
             license_type=Gtk.License.GPL_3_0,
-            credits_section=None,
         )
         about.add_credit_section(_("Music Engraving"), ["Verovio https://www.verovio.org"])
+        about.add_credit_section(_("Created With"), ["Claude by Anthropic https://claude.ai"])
         about.present(self.get_active_window())
 
 

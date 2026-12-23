@@ -1,7 +1,8 @@
 # Stave
 
 A GNOME 51 app (GTK 4 + libadwaita, Python) for reading **MusicXML** scores on
-phones and tablets and **playing along** with them.
+phones and tablets and **playing along** with them. Created with
+[Claude](#made-with-claude).
 
 <p align="center">
   <img src="docs/screenshots/phone-playing.png" width="240" alt="Score on a phone, the notes being played are highlighted">
@@ -147,6 +148,12 @@ the interaction design.
 - Repeats and D.C./D.S. are played as written once (not expanded).
 - Playback uses one built-in synth sound for every part; there is no General
   MIDI instrument mapping (a FluidSynth backend would be the natural next step).
+
+## Made with Claude
+
+Stave was created with [Claude](https://claude.ai), Anthropic's AI assistant:
+the code, the icons, the screenshots and this README were written in
+conversation with Claude, then built, tested and published by woidboy.
 
 ## Licence
 
