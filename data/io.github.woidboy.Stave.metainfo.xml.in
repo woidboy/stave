@@ -50,6 +50,11 @@
   </supports>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.1" date="2026-12-23">
+      <description>
+        <p>Fixes the About window, which did not open, and credits Claude, the AI assistant Stave was created with.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-23">
       <description>
         <p>First release: read MusicXML scores on phones and tablets and play along, with tempo control, metronome, part muting, looping and pinch-to-zoom.</p>

@@ -1,5 +1,10 @@
 # Release notes
 
+## v0.1.1 – 2026-12-23
+
+- Fixed: the About window did not open from the menu
+- The About window and README now note that Stave was created with Claude
+
 ## v0.1.0 – 2026-12-23
 
 First release.

@@ -16,7 +16,7 @@ from .settings import Settings
 from .window import StaveWindow
 
 APP_ID = "io.github.woidboy.Stave"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 
 class StaveApplication(Adw.Application):
